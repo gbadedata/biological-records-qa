@@ -100,7 +100,7 @@ Records fetched from the NBN Atlas on 2026-12-04: **89,790** from 95 datasets an
 
 **33.2% of records (29,766) sit in a square that straddles the boundary** of a 40.3 km² area, so they can't be confirmed as inside it. A data search for a site near the edge has to report them as 'within the square', not 'on the site'.
 
-**13 records lie wholly outside the boundary** although the NBN Atlas assigns them to the area; most are a few hundred metres away, on the estuary or across the edge.
+**13 records lie wholly outside the boundary** although the NBN Atlas assigns them to the area; their squares are 107 to 159 m beyond it. Every one of them also has coordinates outside its grid square, and those coordinates fall inside the area, which is presumably why the Atlas includes them.
 
 **34 records have coordinates outside the square their grid reference names**, mostly where the coordinates were rounded to two decimal places (Waterway Survey, Birda - Global Observation Dataset (UK records), UK Roadkill Records).
 
