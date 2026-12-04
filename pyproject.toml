@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "biological-records-qa"
+version = "0.1.0"
+description = "Quality checks for biological records: names against the UK Species Inventory, grid references, dates, verification and duplicates, with a GeoPackage for QGIS."
+requires-python = ">=3.11"
+license = {text = "MIT"}
+dependencies = [
+  "pandas>=2.2",
+  "numpy>=1.26",
+  "requests>=2.31",
+  "openpyxl>=3.1",
+  "pyproj>=3.6",
+  "shapely>=2.0",
+  "geopandas>=1.0",
+  "pyogrio>=0.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
