@@ -1,12 +1,20 @@
 {
-  "fetched_at": "2026-12-04T03:43:09+00:00",
+  "fetched_at": "2026-12-04T04:19:07+00:00",
   "area": "Ipswich Borough, records from 2015",
   "boundary": {
-    "dataset": "Local Authority Districts (May 2024) Boundaries UK BFC, Office for National Statistics",
+    "dataset": "Local Authority Districts (May 2024) Boundaries UK, BFE and BFC, Office for National Statistics",
     "licence": "Open Government Licence v3.0; contains OS data (c) Crown copyright and database right 2024",
     "code": "E07000202",
-    "file": "boundary.geojson",
-    "sha256": "6987f84ef1a11299cf50817c8a0c35686e30ec06a992c0d9b23779310c9163eb"
+    "files": {
+      "boundary.geojson": {
+        "version": "BFE",
+        "sha256": "9a4d2154fa5e8c573bdaaab48dad34284ee178ab32d384d8c5938b709711b183"
+      },
+      "boundary_land.geojson": {
+        "version": "BFC",
+        "sha256": "6987f84ef1a11299cf50817c8a0c35686e30ec06a992c0d9b23779310c9163eb"
+      }
+    }
   },
   "nbn_atlas": {
     "endpoint": "https://records-ws.nbnatlas.org/occurrences/search",
@@ -17,7 +25,7 @@
     "records": 89790,
     "slices": 93,
     "file": "nbn_records.csv.gz",
-    "sha256": "bfd6bcd501e6703413b73e0be39616dd1aa8a7a9dde4e312b9011ac6d8be5264"
+    "sha256": "dabacbd10daa82eaaac2ebb7c6308541b7209ae15d7188581465c9aebf927864"
   },
   "names": {
     "source": "NBN Atlas species index (UK Species Inventory), https://species-ws.nbnatlas.org/species/{key}",
@@ -28,6 +36,6 @@
       "MM0001Z1PKB811ZZ"
     ],
     "file": "names_nbn_uksi.csv.gz",
-    "sha256": "422aa0d7c17af150d6139bf75697f264553b057df3722a0bfc4c40a0a1e22e7e"
+    "sha256": "a0910d80560c0fee9588617e7798d2fa6e0c338312fd33d3664b965e57246884"
   }
 }
