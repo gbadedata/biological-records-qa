@@ -138,8 +138,17 @@ def write_report(gdf: gpd.GeoDataFrame, sq: gpd.GeoDataFrame, area: gpd.GeoDataF
     out.append("")
     oa = gdf[has("OUTSIDE_AREA")]
     if len(oa):
-        out.append(f"**{_n(len(oa))} records lie wholly outside the boundary** although the NBN Atlas assigns them "
-                   "to the area; most are a few hundred metres away, on the estuary or across the edge.")
+        txt = f"**{_n(len(oa))} records lie wholly outside the boundary** although the NBN Atlas assigns them to the area"
+        squares = gdf.attrs.get("squares")
+        if squares is not None:
+            dist = squares.loc[oa.index].distance(area.geometry.union_all())
+            txt += f"; their squares are {dist.min():.0f} to {dist.max():.0f} m beyond it"
+        txt += "."
+        both = int(has("GRIDREF_COORDS_DISAGREE")[oa.index].sum())
+        if both == len(oa):
+            txt += (" Every one of them also has coordinates outside its grid square, and those coordinates fall "
+                    "inside the area, which is presumably why the Atlas includes them.")
+        out.append(txt)
         out.append("")
     gd = gdf[has("GRIDREF_COORDS_DISAGREE")]
     if len(gd):
