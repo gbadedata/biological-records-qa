@@ -39,7 +39,7 @@ NBN_SEARCH = "https://records-ws.nbnatlas.org/occurrences/search"
 NBN_SPECIES = "https://species-ws.nbnatlas.org/species/"
 ONS_LAD = (
     "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/"
-    "Local_Authority_Districts_May_2024_Boundaries_UK_BFC/FeatureServer/0/query"
+    "Local_Authority_Districts_May_2024_Boundaries_UK_{kind}/FeatureServer/0/query"
 )
 
 CAP = 5000          # NBN Atlas limit on startIndex + pageSize
@@ -246,16 +246,20 @@ def extract_uksi_file(path: Path, manifest: dict) -> None:
 
 # ---------------------------------------------------------------- boundary
 def fetch_boundary(manifest: dict) -> None:
+    """Full extent (BFE, includes estuaries) for the in-area checks; clipped to the coast (BFC) for maps."""
     params = {"where": f"LAD24CD='{AREA['lad_code']}'", "outFields": "LAD24CD,LAD24NM", "outSR": 4326, "f": "geojson"}
-    gj = get_json(ONS_LAD, params)
-    if len(gj.get("features", [])) != 1:
-        raise RuntimeError("expected exactly one boundary feature")
-    out = RAW / "boundary.geojson"
-    out.write_text(json.dumps(gj))
+    files = {}
+    for kind, name in (("BFE", "boundary.geojson"), ("BFC", "boundary_land.geojson")):
+        gj = get_json(ONS_LAD.format(kind=kind), params)
+        if len(gj.get("features", [])) != 1:
+            raise RuntimeError(f"expected exactly one {kind} boundary feature")
+        out = RAW / name
+        out.write_text(json.dumps(gj))
+        files[name] = {"version": kind, "sha256": sha256(out)}
     manifest["boundary"] = {
-        "dataset": "Local Authority Districts (May 2024) Boundaries UK BFC, Office for National Statistics",
+        "dataset": "Local Authority Districts (May 2024) Boundaries UK, BFE and BFC, Office for National Statistics",
         "licence": "Open Government Licence v3.0; contains OS data (c) Crown copyright and database right 2024",
-        "code": AREA["lad_code"], "file": out.name, "sha256": sha256(out),
+        "code": AREA["lad_code"], "files": files,
     }
 
 
