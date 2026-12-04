@@ -37,12 +37,13 @@ jobs:
         run: |
           python -m brqa.build
           python -m brqa.search TM165445 --radius 1000 --name "Example site, central Ipswich"
+          python -m brqa.figures
 
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/processed reports
+          git add data/processed reports docs/img
           if git diff --cached --quiet; then
             echo "No changes"
           else
