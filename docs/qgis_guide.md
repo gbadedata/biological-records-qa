@@ -92,9 +92,19 @@ For each map:
 3. Add a **Legend**, **Scale Bar** (set units to kilometres), **North Arrow**, and a **Label** for the title.
 4. Add a second **Label** for attribution:
    > Species records: NBN Atlas (nbnatlas.org); data providers listed in data/processed/attribution.csv. Boundary: Office for National Statistics, contains OS data © Crown copyright and database right 2024. Basemap © OpenStreetMap contributors.
-5. **Layout > Export as Image** (PNG, 200 dpi) into `docs/maps/` in the repo, with names like `01_taxa_per_square.png`.
+5. **Layout > Export as Image** (PNG, 200 dpi) into `docs/maps/` in the repo, using these names so the README can link them:
 
-Then add the images and the `.qgz` project to the repo (GitHub: **Add file > Upload files** into `docs/maps/`), and they can go in the README.
+| Map | File |
+|---|---|
+| 1. Taxa per 1 km square | `docs/maps/01_taxa_per_square.png` |
+| 2. Recording effort and verification | `docs/maps/02_recording_effort.png` |
+| 3. Record precision | `docs/maps/03_record_precision.png` |
+| 4. Review queue | `docs/maps/04_review_queue.png` |
+| 5. Data search around TM165445 | `docs/maps/05_data_search.png` |
+
+Keep `biological-records-qa.qgz` in the repo root, where step 1 saved it. Its paths are relative to that folder, so moving it breaks the links to the GeoPackages.
+
+Then commit the five images and the `.qgz` (on GitHub: open `docs/maps`, **Add file > Upload files** for the images, and upload the `.qgz` from the repo root page), and they can go in the README.
 
 ## What this shows, honestly
 
