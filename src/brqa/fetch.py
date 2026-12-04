@@ -1,4 +1,4 @@
-"""Fetch the raw inputs: NBN Atlas records, a UK Species Inventory extract and the area boundary.
+"""Fetch the raw inputs: NBN Atlas records, their names in the UK Species Inventory, and the area boundary.
 
 Run with ``python -m brqa.fetch``. Everything lands in ``data/raw`` with a manifest
 recording where each file came from, when, and its SHA-256.
@@ -8,9 +8,16 @@ The NBN Atlas occurrence search returns at most 5,000 records for any one query
 the facet filters the API itself returns (year, then month, then data resource)
 until every slice is under the cap. The slices must add back up to the total, and
 every record id must be unique, or the fetch fails.
+
+Names are checked against the UK Species Inventory (UKSI) as served by the NBN Atlas
+species index, which reports ``nameAuthority: UKSI`` for each name. The Natural History
+Museum's own download of the UKSI sits behind a browser check that scripts can't pass,
+so it isn't fetched here. A copy downloaded by hand can be added as a cross-check with
+``python -m brqa.fetch --uksi-file <path to the .xlsx>``.
 """
 from __future__ import annotations
 
+import argparse
 import gzip
 import hashlib
 import io
@@ -18,8 +25,10 @@ import json
 import re
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 import pandas as pd
 import requests
@@ -27,7 +36,7 @@ import requests
 from brqa.config import AREA, RAW
 
 NBN_SEARCH = "https://records-ws.nbnatlas.org/occurrences/search"
-NHM_PACKAGE = "https://data.nhm.ac.uk/api/3/action/package_show?id=uk-species-inventory-simplified-copy"
+NBN_SPECIES = "https://species-ws.nbnatlas.org/species/"
 ONS_LAD = (
     "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/"
     "Local_Authority_Districts_May_2024_Boundaries_UK_BFC/FeatureServer/0/query"
@@ -149,15 +158,60 @@ def fetch_nbn(manifest: dict) -> None:
     }
 
 
-# ---------------------------------------------------------------- UK Species Inventory
-def fetch_uksi(manifest: dict) -> None:
-    pkg = get_json(NHM_PACKAGE, {})["result"]
-    xlsx = [r for r in pkg["resources"] if str(r.get("format", "")).upper() == "XLSX"]
-    latest = max(xlsx, key=lambda r: r.get("last_modified") or "")
-    print(f"UKSI: {latest['name']}", flush=True)
-    r = requests.get(latest["url"], headers=UA, timeout=600)
-    r.raise_for_status()
-    blob = r.content
+# ---------------------------------------------------------------- names (UKSI via the NBN Atlas)
+NAME_FIELDS = ["guid", "nameString", "author", "rankString", "rankID", "taxonomicStatus", "nameAuthority",
+               "acceptedConceptID", "acceptedConceptName", "parentGuid"]
+
+
+def lookup_name(key: str) -> dict:
+    row = {"requested": key, "found": False}
+    for attempt in range(5):
+        try:
+            r = requests.get(NBN_SPECIES + quote(key, safe=""), headers=UA, timeout=60)
+        except requests.RequestException:
+            time.sleep(2 ** attempt * 3)
+            continue
+        if r.status_code == 404:
+            return row
+        if r.status_code in (429, 500, 502, 503, 504):
+            time.sleep(int(r.headers.get("Retry-After", 2 ** attempt * 3)))
+            continue
+        r.raise_for_status()
+        a = r.json()
+        tc = a.get("taxonConcept") or {}
+        row.update({f: tc.get(f) for f in NAME_FIELDS})
+        row.update({
+            "found": True,
+            "commonName": next((c.get("nameString") for c in a.get("commonNames") or [] if c.get("nameString")), None),
+            "speciesGroup": " | ".join(a.get("speciesGroup") or []),
+            "taxonGroup": a.get("taxonGroup_s"),
+            "establishmentMeans": a.get("establishmentMeans"),
+            "synonyms": " | ".join(f"{x.get('nameString')}={x.get('guid')}" for x in a.get("synonyms") or []),
+        })
+        return row
+    raise RuntimeError(f"gave up looking up {key}")
+
+
+def fetch_names(manifest: dict) -> None:
+    recs = pd.read_csv(RAW / "nbn_records.csv.gz", dtype=str)
+    allkeys = (set(recs["taxonConceptID"].dropna()) | set(recs["raw_taxonId"].dropna())) - {""}
+    keys = sorted(k for k in allkeys if TVK_RE.match(k))
+    print(f"Names: looking up {len(keys)} taxon version keys ({len(allkeys) - len(keys)} other ids skipped)", flush=True)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        rows = list(pool.map(lookup_name, keys))
+    df = pd.DataFrame(rows).sort_values("requested")
+    out = RAW / "names_nbn_uksi.csv.gz"
+    df.to_csv(out, index=False, compression="gzip")
+    manifest["names"] = {
+        "source": "NBN Atlas species index (UK Species Inventory), " + NBN_SPECIES + "{key}",
+        "keys": len(keys), "found": int(df["found"].sum()), "not_tvk_format": sorted(allkeys - set(keys))[:50],
+        "file": out.name, "sha256": sha256(out),
+    }
+
+
+def extract_uksi_file(path: Path, manifest: dict) -> None:
+    """Optional cross-check: keep the rows of a hand-downloaded UKSI release that the records use."""
+    blob = path.read_bytes()
     sheets = pd.read_excel(io.BytesIO(blob), sheet_name=None, dtype=str)
 
     recs = pd.read_csv(RAW / "nbn_records.csv.gz", dtype=str)
@@ -173,21 +227,18 @@ def fetch_uksi(manifest: dict) -> None:
 
     schema = {name: {"rows": int(len(df)), "columns": list(df.columns),
                      "sample": df.head(3).fillna("").to_dict("records")} for name, df in sheets.items()}
-    # first pass: rows naming a key or name used in the records
     keys: set[str] = set()
     for df in sheets.values():
         first = df[hits(df, want_keys, want_names)]
         keys |= {v for v in first.astype(str).values.ravel() if TVK_RE.match(v)}
-    # second pass: every row sharing a key with the first pass (recommended names, synonyms, concepts)
     kept = {name: df[hits(df, keys, set())] for name, df in sheets.items()}
     for name, df in kept.items():
         safe = re.sub(r"[^A-Za-z0-9]+", "_", name).strip("_").lower()
         df.to_csv(RAW / f"uksi_{safe}.csv.gz", index=False, compression="gzip")
     (RAW / "uksi_schema.json").write_text(json.dumps(schema, indent=1, default=str))
-    manifest["uksi"] = {
-        "dataset": "UK Species Inventory - Simplified copy (Natural History Museum)",
-        "doi": "https://doi.org/10.5519/0070624", "licence": pkg.get("license_title"),
-        "resource": latest["name"], "url": latest["url"], "last_modified": latest.get("last_modified"),
+    manifest["uksi_file"] = {
+        "dataset": "UK Species Inventory - Simplified copy, Natural History Museum (CC BY)",
+        "doi": "https://doi.org/10.5519/0070624", "file": path.name,
         "sha256_source": hashlib.sha256(blob).hexdigest(),
         "extract_rows": {k: int(len(v)) for k, v in kept.items()},
     }
@@ -209,12 +260,20 @@ def fetch_boundary(manifest: dict) -> None:
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--uksi-file", type=Path, help="hand-downloaded UKSI Simplified Copy .xlsx (optional)")
+    args = ap.parse_args()
     RAW.mkdir(parents=True, exist_ok=True)
-    manifest = {"fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "area": AREA["name"]}
-    fetch_boundary(manifest)
-    fetch_nbn(manifest)
-    fetch_uksi(manifest)
-    (RAW / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    mpath = RAW / "manifest.json"
+    manifest = json.loads(mpath.read_text()) if mpath.exists() else {}
+    if args.uksi_file:
+        extract_uksi_file(args.uksi_file, manifest)
+    else:
+        manifest.update({"fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "area": AREA["name"]})
+        fetch_boundary(manifest)
+        fetch_nbn(manifest)
+        fetch_names(manifest)
+    mpath.write_text(json.dumps(manifest, indent=2))
     print(json.dumps(manifest, indent=2))
     return 0
 
