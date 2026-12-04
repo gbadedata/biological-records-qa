@@ -35,7 +35,7 @@ The test area is **Ipswich Borough**: all **89,790** records the NBN Atlas holds
 
 ## At a glance
 
-| | |
+| | Ipswich Borough, 2015 onwards |
 |---|---|
 | Records checked | 89,790 from 95 datasets and 50 providers |
 | Taxa | 1,927 at species level or below |

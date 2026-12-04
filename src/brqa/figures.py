@@ -77,8 +77,8 @@ def taxa_map(theme: str) -> None:
     colours = [RAMP[s] for s in t["steps"]]
     sq["cls"] = sq["taxa"].astype(int).map(_class_of)
 
-    fig, ax = plt.subplots(figsize=(7.2, 6.6), facecolor=t["surface"])
-    fig.subplots_adjust(left=0.03, right=0.97, top=0.84, bottom=0.1)
+    fig, ax = plt.subplots(figsize=(7.2, 7.0), facecolor=t["surface"])
+    fig.subplots_adjust(left=0.03, right=0.97, top=0.80, bottom=0.08)
     ax.set_facecolor(t["surface"])
 
     gpd.GeoSeries([water], crs=27700).plot(ax=ax, color=t["water"], linewidth=0, zorder=1)
@@ -95,18 +95,18 @@ def taxa_map(theme: str) -> None:
     gpd.GeoSeries([top.geometry], crs=27700).boundary.plot(ax=ax, color=t["ink"], linewidth=1.6, zorder=5)
     c = top.geometry.centroid
     ax.annotate(f"{top['grid_ref']}\n{int(top['taxa'])} taxa,\n{int(top['records']):,} records",
-                xy=(c.x, c.y), xytext=(xmax + 250, c.y + 1500), color=t["ink"], fontsize=8.5,
+                xy=(c.x, c.y), xytext=(xmax + 300, c.y + 1300), color=t["ink"], fontsize=10.5,
                 ha="left", va="center", zorder=6,
                 arrowprops={"arrowstyle": "-", "color": t["ink2"], "linewidth": 0.8,
                             "shrinkA": 2, "shrinkB": 0})
     w = water.representative_point()
     ax.annotate("Orwell estuary", xy=(w.x, w.y), xytext=(xmax - 900, ymin - 350), color=t["ink2"],
-                fontsize=8, ha="left", va="center", style="italic", zorder=6,
+                fontsize=10, ha="left", va="center", style="italic", zorder=6,
                 arrowprops={"arrowstyle": "-", "color": t["ink2"], "linewidth": 0.8,
                             "shrinkA": 2, "shrinkB": 0})
 
     pad = 600
-    ax.set_xlim(xmin - pad, xmax + 2200)
+    ax.set_xlim(xmin - pad, xmax + 3300)
     ax.set_ylim(ymin - pad, ymax + pad)
     ax.set_aspect("equal")
     ax.set_axis_off()
@@ -114,9 +114,9 @@ def taxa_map(theme: str) -> None:
     # 1 km scale bar and north arrow, bottom left.
     x0, y0 = xmin - pad + 300, ymin - pad + 300
     ax.add_patch(Rectangle((x0, y0), 1000, 90, color=t["ink"], linewidth=0, zorder=7))
-    ax.text(x0 + 500, y0 + 230, "1 km", color=t["ink"], fontsize=8, ha="center", zorder=7)
+    ax.text(x0 + 500, y0 + 230, "1 km", color=t["ink"], fontsize=10, ha="center", zorder=7)
     ax.annotate("N", xy=(x0 + 1600, y0 + 900), xytext=(x0 + 1600, y0 + 150), color=t["ink"],
-                fontsize=9, ha="center", fontweight="bold", zorder=7,
+                fontsize=10.5, ha="center", fontweight="bold", zorder=7,
                 arrowprops={"arrowstyle": "-|>", "color": t["ink"], "linewidth": 1})
 
     labels = [f"{lo}-{hi}" if hi is not None else f"{lo}+" for lo, hi in TAXA_CLASSES]
@@ -125,22 +125,22 @@ def taxa_map(theme: str) -> None:
     handles.append(plt.Line2D([], [], color=t["ink2"], linewidth=0.9, linestyle=(0, (4, 3)),
                               label="Borough, with estuary"))
     leg = ax.legend(handles=handles, title="Taxa per 1 km square", loc="upper right",
-                    bbox_to_anchor=(1.0, 1.0), frameon=False, fontsize=8, title_fontsize=8.5,
+                    bbox_to_anchor=(1.0, 1.0), frameon=False, fontsize=10, title_fontsize=10.5,
                     labelcolor=t["ink2"], handlelength=1.6, handleheight=1.0)
     leg.get_title().set_color(t["ink"])
     leg.set_zorder(8)
 
     n_rec = int(sq["records"].sum())
     fig.text(0.03, 0.955, "Taxa recorded per 1 km square, Ipswich Borough",
-             color=t["ink"], fontsize=13, fontweight="bold", ha="left")
-    fig.text(0.03, 0.905,
-             f"{len(sq)} squares, {n_rec:,} records placed to 1 km or better, {AREA['first_year']} onwards. "
-             "The counts show recording effort\nas much as wildlife: a square with few taxa may simply be under-recorded.",
-             color=t["ink2"], fontsize=8.5, ha="left", va="top")
+             color=t["ink"], fontsize=15, fontweight="bold", ha="left")
+    fig.text(0.03, 0.915,
+             f"{len(sq)} squares, {n_rec:,} records placed to 1 km or better, {AREA['first_year']} onwards.\n"
+             "The counts show recording effort as much as wildlife:\na square with few taxa may simply be under-recorded.",
+             color=t["ink2"], fontsize=10.5, ha="left", va="top", linespacing=1.4)
     fig.text(0.03, 0.035,
              "Records: NBN Atlas and its data providers. Boundaries: ONS, contains OS data "
              "© Crown copyright and database right 2024.",
-             color=t["ink2"], fontsize=7, ha="left")
+             color=t["ink2"], fontsize=7.5, ha="left")
     _save(fig, "taxa_per_square", theme)
 
 
@@ -173,8 +173,8 @@ def precision_chart(theme: str) -> None:
             [k for k in counts.index if k not in PRECISION_ORDER]
     vals = [int(counts[k]) for k in order]
 
-    fig, ax = plt.subplots(figsize=(7.2, 3.9), facecolor=t["surface"])
-    fig.subplots_adjust(left=0.27, right=0.86, top=0.78, bottom=0.08)
+    fig, ax = plt.subplots(figsize=(7.2, 4.3), facecolor=t["surface"])
+    fig.subplots_adjust(left=0.31, right=0.83, top=0.77, bottom=0.06)
     ax.set_facecolor(t["surface"])
     ys = list(range(len(order)))[::-1]
     ax.set_xlim(0, max(vals) * 1.02)
@@ -182,19 +182,19 @@ def precision_chart(theme: str) -> None:
     for y, v in zip(ys, vals):
         _bar(ax, y, v, 0.62, t["bar"])
         ax.text(v + max(vals) * 0.012, y, f"{v:,}  ({v / total:.1%})", va="center", ha="left",
-                color=t["ink2"], fontsize=8.5, zorder=4, clip_on=False)
+                color=t["ink2"], fontsize=10.5, zorder=4, clip_on=False)
     ax.set_yticks(ys)
-    ax.set_yticklabels(order, color=t["ink"], fontsize=9)
+    ax.set_yticklabels(order, color=t["ink"], fontsize=10.5)
     ax.tick_params(axis="y", length=0, pad=6)
     ax.set_xticks([])
     for side in ("top", "right", "bottom"):
         ax.spines[side].set_visible(False)
     ax.spines["left"].set_color(t["axis"])
 
-    fig.text(0.03, 0.93, "Three quarters of records are placed only to a 1 km square",
-             color=t["ink"], fontsize=13, fontweight="bold", ha="left")
-    fig.text(0.03, 0.865, f"All {total:,} records by the size of their grid square, finest first",
-             color=t["ink2"], fontsize=8.5, ha="left")
+    fig.text(0.03, 0.93, "Most records are placed only to a 1 km square",
+             color=t["ink"], fontsize=15, fontweight="bold", ha="left")
+    fig.text(0.03, 0.86, f"All {total:,} records by the size of their grid square, finest first",
+             color=t["ink2"], fontsize=10.5, ha="left")
     _save(fig, "precision", theme)
 
 
